@@ -2,20 +2,11 @@ function [lyrics, titles, authors] = load_data(api_token, num_songs, data_file)
     % LOAD_DATA  Carrega letras de músicas de um ficheiro local ou da API Genius.
     %
     %   [lyrics, titles, authors] = load_data(api_token, num_songs, data_file)
-    %
-    %   Parâmetros:
-    %     api_token      - Token de autenticação da API Genius
-    %     num_songs      - Número de músicas a obter da API (se necessário)
-    %     data_file      - Caminho completo para o ficheiro .mat de cache
-    %
-    %   Saídas:
-    %     lyrics   - Cell array com as letras das músicas
-    %     titles   - Cell array com os títulos
-    %     authors  - Cell array com os nomes dos artistas
+  
 
     EXPECTED_VARIABLES = {'lyrics', 'titles', 'authors'};
 
-    % CORREÇÃO: Verificar se o ficheiro de DADOS existe (e usar aspas simples do MATLAB)
+    % Verificar se o ficheiro de dados existe
     if isfile(data_file)
         fprintf('Loading local data from ''%s''...\n', data_file);
         try
@@ -45,7 +36,6 @@ function [lyrics, titles, authors] = load_data(api_token, num_songs, data_file)
         fprintf('Local file not found. Loading songs from Genius API...\n');
 
         try
-            % Nota: Certifica-te que a função load_genius_data existe no teu path
             [lyrics, titles, authors] = load_genius_data(api_token, num_songs);
         catch ME
             error('load_data:apiError', ...
@@ -53,7 +43,7 @@ function [lyrics, titles, authors] = load_data(api_token, num_songs, data_file)
                 ME.message);
         end
 
-        % Validar que os dados retornados não estão vazios
+        % Validar se os dados retornados não estão vazios
         if isempty(titles)
             error('load_data:emptyData', ...
                 'Genius API returned no songs. Check your token and try again.');
@@ -65,7 +55,7 @@ function [lyrics, titles, authors] = load_data(api_token, num_songs, data_file)
             mkdir(folder);
         end
 
-        % Guardar para uso futuro
+        % Guardar
         save(data_file, 'lyrics', 'titles', 'authors');
         fprintf('  %d songs saved to ''%s''.\n', numel(titles), data_file);
     end

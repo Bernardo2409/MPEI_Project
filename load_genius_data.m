@@ -1,12 +1,11 @@
 function [lyrics, titles, authors] = load_genius_data(api_token, num_songs)
-    % LOAD_GENIUS_DATA Fetches song data from the Genius API.
+    % LOAD_GENIUS_DATA Vai buscar os dados à Genius API.
     
-    % Initialize empty cell arrays for outputs
     lyrics = cell(num_songs, 1);
     titles = cell(num_songs, 1);
     authors = cell(num_songs, 1);
     
-    % Set up HTTP Headers with your Bearer Token
+    % Setup HTTP Headers
     options = weboptions('HeaderFields', {'Authorization', ['Bearer ' api_token]}, ...
                          'Timeout', 30);
                      
@@ -14,19 +13,57 @@ function [lyrics, titles, authors] = load_genius_data(api_token, num_songs)
     
     fprintf('Fetching data from Genius API...\n');
     
-    % --- YOUR API LOGIC GOES HERE ---
-    % Example: You will need to hit an endpoint like /search or /artists/{id}/songs
-    % data = webread([base_url '/search?q=pop'], options);
+    songs_collected = 0;
+    page = 1;
     
-    % Note: The Genius API provides metadata, song titles, and artist names, 
-    % but it DOES NOT return the actual lyrics body in the JSON response. 
-    % To get the lyrics, you usually have to extract the 'url' field from the 
-    % API response and scrape the HTML from that webpage.
+    search_query = 'pop'; 
     
-    % Dummy data just to let the script compile and proceed:
-    for i = 1:num_songs
-        titles{i} = sprintf('Song %d', i);
-        authors{i} = 'Unknown Artist';
-        lyrics{i} = 'Sample lyrics text for testing...';
+    while songs_collected < num_songs
+        % Construir o URL com paginação
+        url = sprintf('%s/search?q=%s&per_page=50&page=%d', base_url, search_query, page);
+        
+        try
+            % Fazer o pedido HTTP à API
+            response = webread(url, options);
+        catch ME
+            warning('Erro ao contactar a API na página %d: %s', page, ME.message);
+            break;
+        end
+        
+        % A resposta JSON tem a estrutura: response -> hits -> [array de resultados]
+        hits = response.response.hits;
+        
+        % Se não houver mais resultados, paramos o ciclo
+        if isempty(hits)
+            break;
+        end
+        
+        % Percorrer os resultados da página atual
+        for i = 1:numel(hits)
+            if songs_collected >= num_songs
+                break; % Parar nas x músicas máximas
+            end
+            
+            % Extrair informação da música atual
+            song_info = hits(i).result;
+            
+            songs_collected = songs_collected + 1;
+            titles{songs_collected} = song_info.title;
+            authors{songs_collected} = song_info.primary_artist.name;
+            
+            % Print do load
+            fprintf('  [%d/%d] Processando: %s - %s\n', songs_collected, num_songs, authors{songs_collected}, titles{songs_collected});
+            
+            song_url = song_info.url;
+            lyrics{songs_collected} = sprintf('Letra em falta. URL para scraping: %s', song_url);
+        end
+        
+        page = page + 1;
+    end
+    
+    if songs_collected < num_songs
+        lyrics = lyrics(1:songs_collected);
+        titles = titles(1:songs_collected);
+        authors = authors(1:songs_collected);
     end
 end
