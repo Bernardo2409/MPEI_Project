@@ -1,1 +1,3 @@
-API_TOKEN = 'kOjRHLnFR4k6dbRMnDFgYHzQetQVJDA4OPDHY9frjZ-4rl3cr0LZRzixNxmhuFj6';
+% número de músicas carregadas da API
+NUM_SONGS = 200;   
+DATA_FILE = 'data/songs.mat';
