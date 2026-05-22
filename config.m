@@ -1,3 +1,3 @@
-% número de músicas carregadas da API
-NUM_SONGS = 200;   
+NUM_SONGS = 3000;   
 DATA_FILE = 'data/songs.mat';
+CSV_FILE  = 'song_lyrics.csv'; 

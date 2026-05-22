@@ -40,3 +40,6 @@ codegen/
 *.sbproj.bak
 
 .env
+
+song_lyrics.csv
+data/*.mat
