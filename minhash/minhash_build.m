@@ -27,13 +27,12 @@ function [sig_matrix, hash_params] = minhash_build(lyrics, k, q, minhash_file)
 
     % -----------------------------------------------------------------
     % Gerar parâmetros das k hash functions lineares: h_i(x) = (a_i*x + b_i) mod p
-    % p = primo de Mersenne > 2^31
     % -----------------------------------------------------------------
-    p = 2147483647;   % 2^31 - 1 (primo de Mersenne)
-    rng(2025, 'twister');
-    hash_params.a = randi(p - 1, k, 1);
-    hash_params.b = randi(p - 1, k, 1);
-    hash_params.p = p;
+    p = 2147483647;   % 2^31 - 1 (Primo de Mersenne)
+    rng(2025, 'twister'); 
+    hash_params.a = uint64(randi([1, p-1], k, 1));
+    hash_params.b = uint64(randi([0, p-1], k, 1));
+    hash_params.p = uint64(p);
 
     % -----------------------------------------------------------------
     % Calcular assinaturas

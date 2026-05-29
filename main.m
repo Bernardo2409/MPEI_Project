@@ -173,11 +173,18 @@ full_minhash_path = fullfile(script_dir, 'minhash', [mh_name, mh_ext]);
 [sig_matrix, hash_params] = minhash_build(lyrics, MINHASH_K, MINHASH_SHINGLE_LEN, full_minhash_path);
 
 % -------------------------------------------------------------------------
-% 6. INTERFACE INTERATIVA
+% 6. INTERFACE INTERATIVA OU TESTE
 % -------------------------------------------------------------------------
 fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 6 — INTERFACE INTERATIVA\n');
+fprintf('  FASE 6 — TESTE E INTERFACE\n');
 fprintf('════════════════════════════════════════\n');
 
-song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
-            titles, authors, languages, MINHASH_SHINGLE_LEN, 5);
+escolha = input('Deseja (1) Correr Teste de Precisão ou (2) Abrir Song Finder? [1/2]: ');
+
+if escolha == 1
+    num_t = input('Quantos testes deseja realizar? (ex: 20): ');
+    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, MINHASH_SHINGLE_LEN, num_t);
+else
+    song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
+                titles, authors, languages, MINHASH_SHINGLE_LEN, 5);
+end
