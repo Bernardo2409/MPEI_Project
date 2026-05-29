@@ -1,5 +1,4 @@
 function [top_indices, top_scores, top_titles, top_authors] = minhash_find_similar(query_text, sig_matrix, hash_params, titles, authors, q, top_n)
-% MINHASH_FIND_SIMILAR Procura a assinatura mais próxima
     if nargin < 7 || isempty(top_n), top_n = 3; end
 
     shingles_q = minhash_shingle(query_text, q);

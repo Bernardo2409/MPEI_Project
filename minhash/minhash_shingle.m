@@ -1,5 +1,4 @@
 function shingles = minhash_shingle(text, q)
-% MINHASH_SHINGLE Gera n-gramas de palavras
     if nargin < 2, q = 2; end
     
     tokens = pre_processamento(text);

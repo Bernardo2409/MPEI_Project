@@ -1,14 +1,6 @@
 function bf = bloom_insert(bf, elements)
-% BLOOM_INSERT  Insere um ou mais elementos no Bloom Filter.
-%
-% Entradas:
-%   bf       - struct Bloom Filter (criado por bloom_create)
-%   elements - string única OU cell array de strings
-%
-% Saída:
-%   bf - Bloom Filter atualizado
 
-    % Aceitar string simples ou cell array
+    % Accept simple string or cell array
     if ischar(elements) || isstring(elements)
         elements = { char(elements) };
     end
