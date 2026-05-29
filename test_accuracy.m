@@ -1,4 +1,4 @@
-function test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q, num_tests, top_n)
+function test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q, num_tests, top_n, q_original)
 % TEST_ACCURACY  Script automatizado para validar a precisão do Song Finder.
 %
 % O script escolhe músicas aleatórias, extrai um verso e verifica se o
@@ -6,10 +6,23 @@ function test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q, num_
 
     if nargin < 7, num_tests = 10; end
     if nargin < 8, top_n = 10; end
+    if nargin < 9, q_original = q; end
     
     fprintf('\n🚀 A iniciar Teste de Precisão Automatizado (%d testes)...\n', num_tests);
     fprintf('Configuração: Word-Shingles (q=%d), Hashes (k=%d), Mostrando Top %d\n', q, size(sig_matrix, 1), top_n);
     fprintf('------------------------------------------------------------\n');
+
+    % Se o utilizador escolheu um q diferente do que está carregado na sig_matrix,
+    % precisamos de reconstruir uma matriz temporária para este teste.
+    if q ~= q_original
+        fprintf('⚠️ Aviso: O tamanho de shingle escolhido (q=%d) difere do atual (q=%d).\n', q, q_original);
+        fprintf('A construir matriz temporária para o teste...\n');
+        
+        current_k = size(sig_matrix, 1);
+        if isfile('data/temp_q_test.mat'), delete('data/temp_q_test.mat'); end
+        
+        evalc('[sig_matrix, hash_params] = minhash_build(lyrics, current_k, q, "data/temp_q_test.mat");');
+    end
 
     N = numel(titles);
     hits_top1 = 0;

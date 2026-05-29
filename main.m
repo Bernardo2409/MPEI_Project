@@ -1,32 +1,14 @@
 clc; clear; close all;
 
-% =========================================================================
-%  SONG FINDER — main.m
-%  Pipeline completo:
-%    1. Carregar dados (com coluna de idioma do dataset Genius)
-%    2. Pré-processar letras
-%    3. Treinar / carregar Naïve Bayes (classificação de idioma)
-%    4. Construir / carregar Bloom Filter (indexação rápida)
-%    5. Construir / carregar assinaturas MinHash (similaridade de letras)
-%    6. Interface interativa song_finder()
-% =========================================================================
-
 script_dir = fileparts(mfilename('fullpath'));
 
-% --- Adicionar as novas pastas ao path do MATLAB ---
 addpath(fullfile(script_dir, 'naive_bayes'));
 addpath(fullfile(script_dir, 'bloom_filter'));
 addpath(fullfile(script_dir, 'minhash'));
-% ---------------------------------------------------
 
 run(fullfile(script_dir, 'config.m'));
 
-% -------------------------------------------------------------------------
-% 1. CARREGAR DADOS
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 1 — CARREGAMENTO DE DADOS\n');
-fprintf('════════════════════════════════════════\n');
+fprintf(' Loading Data...\n');
 
 full_data_path = fullfile(script_dir, DATA_FILE);
 full_csv_path  = fullfile(script_dir, CSV_FILE);
@@ -34,41 +16,36 @@ full_csv_path  = fullfile(script_dir, CSV_FILE);
 [lyrics, titles, authors, languages] = ...
     load_data_full(NUM_SONGS, full_data_path, full_csv_path);
 
-assert(~isempty(lyrics), '0 canções carregadas.');
+assert(~isempty(lyrics), '0 songs loaded.');
 assert(numel(lyrics) == numel(titles) && numel(titles) == numel(authors), ...
-    'Dados inconsistentes: lyrics, titles e authors têm tamanhos diferentes.');
+    'Inconsistent Data: lyrics, titles and authors with different length.');
 
-fprintf('\nDados prontos: %d canções de %d artistas distintos.\n', ...
+fprintf('\nData Ready: %d songs from %d distinct artists.\n', ...
     numel(titles), numel(unique(authors)));
 
-% Estatísticas de idioma
+% Language statistics
 unique_langs = unique(languages);
-fprintf('Idiomas encontrados: %d\n', numel(unique_langs));
+fprintf('Languages found: %d\n', numel(unique_langs));
 for lg = unique_langs'
     cnt = sum(strcmp(languages, lg{1}));
-    fprintf('  %-15s  %d canções (%.1f%%)\n', lg{1}, cnt, 100*cnt/numel(languages));
+    fprintf('  %-15s  %d songs (%.1f%%)\n', lg{1}, cnt, 100*cnt/numel(languages));
 end
 
-% -------------------------------------------------------------------------
-% 2. PRÉ-PROCESSAMENTO
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 2 — PRÉ-PROCESSAMENTO\n');
-fprintf('════════════════════════════════════════\n');
+fprintf(' Pre-processing \n');
 
 processed_lyrics_file = fullfile(script_dir, 'data/processed_lyrics.mat');
 
 if isfile(processed_lyrics_file)
-    fprintf('A carregar letras pré-processadas de cache...\n');
+    fprintf('Loading pre-processed lyrics from cache...\n');
     tmp = load(processed_lyrics_file, 'processed_lyrics');
     processed_lyrics = tmp.processed_lyrics;
-    fprintf('  %d letras carregadas.\n', numel(processed_lyrics));
+    fprintf('  %d lyrics loaded.\n', numel(processed_lyrics));
 else
-    fprintf('A pré-processar %d letras...\n', numel(lyrics));
+    fprintf('Pre-processing %d lyrics...\n', numel(lyrics));
     processed_lyrics = cell(size(lyrics));
     num_loaded = numel(lyrics);
 
-    h_wait_prep = waitbar(0, 'A processar letras...', 'Name', 'Pré-processamento');
+    h_wait_prep = waitbar(0, 'Processing lyrics...', 'Name', 'Pre-processing');
 
     for i = 1:num_loaded
         waitbar(i / num_loaded, h_wait_prep);
@@ -77,33 +54,28 @@ else
 
     close(h_wait_prep);
 
-    % Guardar cache das letras processadas
+    % Save processed lyrics cache
     folder = fileparts(processed_lyrics_file);
     if ~isempty(folder) && ~exist(folder, 'dir'), mkdir(folder); end
     save(processed_lyrics_file, 'processed_lyrics');
 
-    fprintf('Pré-processamento concluído para %d canções.\n', num_loaded);
+    fprintf('Pre-processing completed for %d songs.\n', num_loaded);
 end
 
-% -------------------------------------------------------------------------
-% 3. NAÏVE BAYES — Classificador de Idioma
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 3 — NAÏVE BAYES (Idioma)\n');
-fprintf('════════════════════════════════════════\n');
+fprintf(' Naive-Bayes (Language)\n');
 
-% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+% Extract only the file name, ignoring the "data/" coming from config
 [~, nb_name, nb_ext] = fileparts(NB_MODEL_FILE); 
 full_nb_path = fullfile(script_dir, 'naive_bayes', [nb_name, nb_ext]);
 
 if isfile(full_nb_path)
-    fprintf('[NB] A carregar modelo de cache ''%s''...\n', full_nb_path);
+    fprintf('[NB] Loading model from cache ''%s''...\n', full_nb_path);
     tmp = load(full_nb_path, 'nb_model');
     nb_model = tmp.nb_model;
-    fprintf('[NB] Modelo carregado: %d classes, vocabulário de %d palavras.\n', ...
+    fprintf('[NB] Model loaded: %d classes, vocabulary of %d words.\n', ...
         nb_model.C, nb_model.V);
 else
-    % Dividir em treino / teste
+    % Split into train / test
     N_total = numel(processed_lyrics);
     rng(42, 'twister');
     perm      = randperm(N_total);
@@ -111,41 +83,36 @@ else
     idx_train = perm(1:n_train);
     idx_test  = perm(n_train+1:end);
 
-    fprintf('[NB] Treino: %d | Teste: %d\n', numel(idx_train), numel(idx_test));
+    fprintf('[NB] Train: %d | Test: %d\n', numel(idx_train), numel(idx_test));
 
-    % Treinar
+    % Train
     nb_model = nb_train( ...
         processed_lyrics(idx_train), ...
         languages(idx_train), ...
         NB_LAPLACE_ALPHA, ...
         NB_MIN_WORD_COUNT);
 
-    % Avaliar no conjunto de teste
-    fprintf('[NB] A avaliar no conjunto de teste...\n');
+    % Evaluate on test set
+    fprintf('[NB] Evaluating on the test set...\n');
     metrics = nb_evaluate(nb_model, processed_lyrics(idx_test), languages(idx_test));
 
-    % Guardar modelo em cache
+    % Save model to cache
     folder = fileparts(full_nb_path);
     if ~isempty(folder) && ~exist(folder, 'dir'), mkdir(folder); end
     save(full_nb_path, 'nb_model', 'metrics');
-    fprintf('[NB] Modelo guardado em ''%s''.\n', full_nb_path);
+    fprintf('[NB] Model saved in ''%s''.\n', full_nb_path);
 end
 
-% -------------------------------------------------------------------------
-% 4. BLOOM FILTER — Indexação Rápida
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 4 — BLOOM FILTER\n');
-fprintf('════════════════════════════════════════\n');
+fprintf(' Bloom Filter\n');
 
-% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+% Extract only the file name, ignoring the "data/" coming from config
 [~, bloom_name, bloom_ext] = fileparts(BLOOM_FILE);
 full_bloom_path = fullfile(script_dir, 'bloom_filter', [bloom_name, bloom_ext]);
 
 bloom_filter = bloom_build(titles, lyrics, BLOOM_N, BLOOM_K, full_bloom_path);
 
-% Teste rápido de sanidade
-fprintf('[Bloom] Teste de sanidade (10 títulos do dataset)...\n');
+% Quick sanity check
+fprintf('[Bloom] Sanity check (10 titles from dataset)...\n');
 n_test_bloom = min(10, numel(titles));
 fp_count = 0;
 fn_count = 0;
@@ -154,37 +121,31 @@ for i = 1:n_test_bloom
     [res, ~] = bloom_query(bloom_filter, key);
     if ~res
         fn_count = fn_count + 1;
-        fprintf('  FALSO NEGATIVO (impossível!): %s\n', key);
+        fprintf('  FALSE NEGATIVE : %s\n', key);
     end
 end
-fprintf('[Bloom] Falsos negativos: %d (deve ser 0)\n', fn_count);
+fprintf('[Bloom] False negatives: %d (should be 0)\n', fn_count);
 
-% -------------------------------------------------------------------------
-% 5. MINHASH — Assinaturas de Similaridade
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 5 — MINHASH\n');
-fprintf('════════════════════════════════════════\n');
+fprintf(' MinHash\n');
 
-% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+% Extract only the file name, ignoring the "data/" coming from config
 [~, mh_name, mh_ext] = fileparts(MINHASH_FILE);
 full_minhash_path = fullfile(script_dir, 'minhash', [mh_name, mh_ext]);
 
 [sig_matrix, hash_params] = minhash_build(lyrics, MINHASH_K, MINHASH_SHINGLE_LEN, full_minhash_path);
 
-% -------------------------------------------------------------------------
-% 6. INTERFACE INTERATIVA OU TESTE
-% -------------------------------------------------------------------------
-fprintf('\n════════════════════════════════════════\n');
-fprintf('  FASE 6 — TESTE E INTERFACE\n');
-fprintf('════════════════════════════════════════\n');
+fprintf('  Menu \n');
 
-escolha = input('Deseja (1) Correr Teste de Precisão ou (2) Abrir Song Finder? [1/2]: ');
+escolha = input('Do you want to (1) Run Accuracy Test or (2) Open Song Finder? [1/2]: ');
 
 if escolha == 1
-    num_t = input('Quantos testes deseja realizar? (ex: 20): ');
-    top_n_val = input('Quantos resultados Top N deseja ver por teste? (ex: 10): ');
-    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, MINHASH_SHINGLE_LEN, num_t, top_n_val);
+    num_t = input('How many tests do you want to run? (e.g., 20): ');
+    top_n_val = input('How many Top N results do you want to see per test? (e.g., 10): ');
+    
+    fprintf('The current shingle length (q) is %d.\n', MINHASH_SHINGLE_LEN);
+    q_choice = input('What shingle length (q) to test? (Recommended: 2, 3 or 4): ');
+    
+    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q_choice, num_t, top_n_val, MINHASH_SHINGLE_LEN);
 else
     song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
                 titles, authors, languages, MINHASH_SHINGLE_LEN, 5);
