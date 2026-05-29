@@ -3,14 +3,14 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
     EXPECTED_VARIABLES = {'lyrics', 'titles', 'authors'};
 
     % Barra de progresso
-    h_wait = waitbar(0, 'A iniciar o carregamento...', 'Name', 'Carregamento de Dados');
+    h_wait = waitbar(0, 'Start Loading data...', 'Name', 'Carregamento de Dados');
     
     % Garantir que a barra fecha automaticamente no fim ou se houver um erro
     cleanupObj = onCleanup(@() close_waitbar_safe(h_wait));
 
-    % Verificar se o ficheiro de dados (.mat) já existe
+    % Verificar se o ficheiro de dados .mat já existe
     if isfile(data_file)
-        waitbar(0.4, h_wait, sprintf('A ler ficheiro de cache ''%s''...', data_file));
+        waitbar(0.4, h_wait, sprintf('Reading cache file ''%s''...', data_file));
         fprintf('Loading local data from ''%s''...\n', data_file);
         
         try
@@ -42,11 +42,11 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
         fprintf('Local .mat file not found. Reading from huge CSV ''%s''...\n', csv_file);
         
         if ~isfile(csv_file)
-            error('load_data:missingCSV', 'O ficheiro CSV não foi encontrado no caminho especificado: %s', csv_file);
+            error('load_data:missingCSV', 'The CSV file was not found at the specified path: %s', csv_file);
         end
 
         try
-            waitbar(0.2, h_wait, 'A ler as opções do CSV...');
+            waitbar(0.2, h_wait, 'Reading CSV options');
             
             % Ler as opções do CSV sem ler o conteúdo todo
             opts = detectImportOptions(csv_file);
@@ -56,12 +56,12 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
                 opts.DataLines = [2, num_songs + 1];
             end
             
-            waitbar(0.4, h_wait, 'A extrair dados do CSV (isto pode demorar)...');
+            waitbar(0.4, h_wait, 'Extracting data from CSV');
             
             % Ler a tabela
             t = readtable(csv_file, opts);
             
-            waitbar(0.6, h_wait, 'A identificar colunas...');
+            waitbar(0.6, h_wait, 'Identifying columns...');
             
             % Identificar colunas automaticamente
             vars = lower(t.Properties.VariableNames);
@@ -71,10 +71,10 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
             
             if isempty(idx_lyrics) || isempty(idx_title) || isempty(idx_author)
                 error('load_data:columnNotFound', ...
-                      'Não foi possível adivinhar as colunas. Ajusta os índices manualmente no código.');
+                      'Could not guess the columns. Adjust the indices manually in the code.');
             end
             
-            waitbar(0.8, h_wait, 'A processar e limpar o texto...');
+            waitbar(0.8, h_wait, 'Processing and cleaning');
             
             % Converter as colunas específicas
             lyrics  = table2cell(t(:, idx_lyrics));
@@ -92,10 +92,10 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
         end
 
         if isempty(titles)
-            error('load_data:emptyData', 'O ficheiro CSV parece estar vazio nas linhas lidas.');
+            error('load_data:emptyData', 'CSV File Empty - Rows');
         end
 
-        waitbar(0.9, h_wait, 'A guardar os dados na cache...');
+        waitbar(0.9, h_wait, 'Saving data to cache...');
         
         % Criar pasta de destino se não existir
         folder = fileparts(data_file);
@@ -106,7 +106,7 @@ function [lyrics, titles, authors] = load_data(num_songs, data_file, csv_file)
         % Guardar em .mat
         save(data_file, 'lyrics', 'titles', 'authors');
         
-        waitbar(1, h_wait, 'Carregamento concluído!');
+        waitbar(1, h_wait, 'Loading completed');
         fprintf('  %d songs extracted and saved to ''%s''.\n', numel(titles), data_file);
         
         % Pausa super rápida só para o utilizador ver a barra cheia a 100% antes de fechar
