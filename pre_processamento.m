@@ -5,6 +5,11 @@ function tokens = pre_processamento(text)
         return;
     end
     text = lower(char(text));
+    
+    % Remover tags de metadados entre parêntesis retos e curvos (ex: [Verse 1], (Chorus))
+    text = regexprep(text, '\[.*?\]', ' ');
+    text = regexprep(text, '\(.*?produced by.*?\)', ' ');
+    
     % Remover acentos
     text = regexprep(text, '[áàâãä]', 'a');
     text = regexprep(text, '[éèêë]', 'e');

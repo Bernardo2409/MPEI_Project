@@ -183,7 +183,8 @@ escolha = input('Deseja (1) Correr Teste de Precisão ou (2) Abrir Song Finder? 
 
 if escolha == 1
     num_t = input('Quantos testes deseja realizar? (ex: 20): ');
-    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, MINHASH_SHINGLE_LEN, num_t);
+    top_n_val = input('Quantos resultados Top N deseja ver por teste? (ex: 10): ');
+    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, MINHASH_SHINGLE_LEN, num_t, top_n_val);
 else
     song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
                 titles, authors, languages, MINHASH_SHINGLE_LEN, 5);
