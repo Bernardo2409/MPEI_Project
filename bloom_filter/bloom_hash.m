@@ -1,6 +1,4 @@
 function indices = bloom_hash(bf, key)
-% BLOOM_HASH Calcula os k índices de um elemento no Bloom Filter.
-% Método: h_i(x) = (h1(x) + i * h2(x)) mod n
 
     h1 = str_hash_math(key, bf.salt1, bf.n);
     h2 = str_hash_math(key, bf.salt2, bf.n);
@@ -17,7 +15,6 @@ function indices = bloom_hash(bf, key)
 end
 
 function h = str_hash_math(str, salt, n)
-% Hash de string baseado em operações matemáticas (DJB2 adaptado)
     h = uint64(salt);
     for c = str
         h = mod(h * 33 + uint64(c), uint64(n));
