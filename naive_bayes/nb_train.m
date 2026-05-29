@@ -1,7 +1,10 @@
 function model = nb_train(lyrics, languages, alpha, min_word_count)
 
-    if nargin < 3 || isempty(alpha),          alpha          = 1; end
-    if nargin < 4 || isempty(min_word_count), min_word_count = 3; end
+    if nargin < 3 || isempty(alpha) || nargin < 4 || isempty(min_word_count)
+        run('config.m');
+        if nargin < 3 || isempty(alpha),          alpha          = NB_LAPLACE_ALPHA; end
+        if nargin < 4 || isempty(min_word_count), min_word_count = NB_MIN_WORD_COUNT; end
+    end
 
     N = numel(lyrics);
     assert(numel(languages) == N, 'nb_train: lyrics and languages have different lengths.');
