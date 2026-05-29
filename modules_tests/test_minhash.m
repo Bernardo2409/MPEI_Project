@@ -1,5 +1,5 @@
-function test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q, num_tests, top_n, q_original)
-% TEST_ACCURACY  Script automatizado para validar a precisão do Song Finder.
+function test_minhash(sig_matrix, hash_params, titles, authors, lyrics, q, num_tests, top_n, q_original)
+% TEST_MINHASH  Script automatizado para validar a precisão do Song Finder.
 %
 % O script escolhe músicas aleatórias, extrai um verso e verifica se o
 % MinHash consegue encontrar a música correta no Top N.

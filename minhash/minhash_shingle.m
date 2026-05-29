@@ -1,5 +1,9 @@
 function shingles = minhash_shingle(text, q)
-    if nargin < 2, q = 2; end
+% MINHASH_SHINGLE Generates n-grams of words
+    if nargin < 2 
+        run('config.m'); 
+        q = MINHASH_SHINGLE_LEN; 
+    end
     
     tokens = pre_processamento(text);
     n_tokens = numel(tokens);

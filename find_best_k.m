@@ -2,7 +2,10 @@ function find_best_k(lyrics, titles, authors, q)
 
 
 % for different values of K (Number of Hashes).
-    if nargin < 4, q = 2; end
+    if nargin < 4 
+        run('config.m'); 
+        q = MINHASH_SHINGLE_LEN; 
+    end
 
     % Range of K values to test (from 50 to 1000, in steps of 50)
     k_values = 50:50:1000;

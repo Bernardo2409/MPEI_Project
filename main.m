@@ -5,6 +5,8 @@ script_dir = fileparts(mfilename('fullpath'));
 addpath(fullfile(script_dir, 'naive_bayes'));
 addpath(fullfile(script_dir, 'bloom_filter'));
 addpath(fullfile(script_dir, 'minhash'));
+addpath(fullfile(script_dir, 'loads'));
+addpath(fullfile(script_dir, 'modules_tests'));
 
 run(fullfile(script_dir, 'config.m'));
 
@@ -14,7 +16,7 @@ full_data_path = fullfile(script_dir, DATA_FILE);
 full_csv_path  = fullfile(script_dir, CSV_FILE);
 
 [lyrics, titles, authors, languages] = ...
-    load_data_full(NUM_SONGS, full_data_path, full_csv_path);
+    load_data(NUM_SONGS, full_data_path, full_csv_path);
 
 assert(~isempty(lyrics), '0 songs loaded.');
 assert(numel(lyrics) == numel(titles) && numel(titles) == numel(authors), ...
@@ -112,19 +114,7 @@ full_bloom_path = fullfile(script_dir, 'bloom_filter', [bloom_name, bloom_ext]);
 bloom_filter = bloom_build(titles, lyrics, BLOOM_N, BLOOM_K, full_bloom_path);
 
 % Quick sanity check
-fprintf('[Bloom] Sanity check (10 titles from dataset)...\n');
-n_test_bloom = min(10, numel(titles));
-fp_count = 0;
-fn_count = 0;
-for i = 1:n_test_bloom
-    key = lower(strtrim(titles{i}));
-    [res, ~] = bloom_query(bloom_filter, key);
-    if ~res
-        fn_count = fn_count + 1;
-        fprintf('  FALSE NEGATIVE : %s\n', key);
-    end
-end
-fprintf('[Bloom] False negatives: %d (should be 0)\n', fn_count);
+test_bloom(bloom_filter, titles);
 
 fprintf(' MinHash\n');
 
@@ -145,7 +135,7 @@ if escolha == 1
     fprintf('The current shingle length (q) is %d.\n', MINHASH_SHINGLE_LEN);
     q_choice = input('What shingle length (q) to test? (Recommended: 2, 3 or 4): ');
     
-    test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q_choice, num_t, top_n_val, MINHASH_SHINGLE_LEN);
+    test_minhash(sig_matrix, hash_params, titles, authors, lyrics, q_choice, num_t, top_n_val, MINHASH_SHINGLE_LEN);
 else
     song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
                 titles, authors, languages, MINHASH_SHINGLE_LEN, 5);
