@@ -3,7 +3,7 @@
 % =========================================================================
 
 % --- Dados ---
-NUM_SONGS  = 10000;
+NUM_SONGS  = 100;
 DATA_FILE  = 'data/songs.mat';
 CSV_FILE   = 'song_lyrics.csv';
 
@@ -15,11 +15,11 @@ NB_MIN_WORD_COUNT   = 3;                     % ignora palavras com menos de N oc
 
 % --- Bloom Filter ---
 BLOOM_FILE          = 'data/bloom.mat';      % ficheiro cache do filtro
-BLOOM_N             = 200000;                % tamanho do bit-array (bits)
-BLOOM_K             = 7;                     % número de funções de dispersão
+BLOOM_N             = 1000000;               % tamanho do bit-array (1 milhão de bits)
+BLOOM_K             = 8;                     % número de funções de dispersão (otimizado para N=10k songs * tokens)
 
 % --- MinHash ---
 MINHASH_FILE        = 'data/minhash_sigs.mat'; % ficheiro cache das assinaturas
-MINHASH_K           = 100;                    % número de funções de hash (bandas)
-MINHASH_SHINGLE_LEN = 3;                      % comprimento dos k-shingles (caracteres)
-MINHASH_THRESHOLD   = 0.25;                   % limiar de similaridade de Jaccard
+MINHASH_K           = 200;                    % número de funções de hash (assinatura)
+MINHASH_SHINGLE_LEN = 2;                      % comprimento dos n-gramas de PALAVRAS (ex: 2 palavras)
+MINHASH_THRESHOLD   = 0.005;                  % limiar para detecção de similaridade

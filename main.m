@@ -12,6 +12,13 @@ clc; clear; close all;
 % =========================================================================
 
 script_dir = fileparts(mfilename('fullpath'));
+
+% --- Adicionar as novas pastas ao path do MATLAB ---
+addpath(fullfile(script_dir, 'naive_bayes'));
+addpath(fullfile(script_dir, 'bloom_filter'));
+addpath(fullfile(script_dir, 'minhash'));
+% ---------------------------------------------------
+
 run(fullfile(script_dir, 'config.m'));
 
 % -------------------------------------------------------------------------
@@ -85,7 +92,9 @@ fprintf('\n═══════════════════════
 fprintf('  FASE 3 — NAÏVE BAYES (Idioma)\n');
 fprintf('════════════════════════════════════════\n');
 
-full_nb_path = fullfile(script_dir, NB_MODEL_FILE);
+% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+[~, nb_name, nb_ext] = fileparts(NB_MODEL_FILE); 
+full_nb_path = fullfile(script_dir, 'naive_bayes', [nb_name, nb_ext]);
 
 if isfile(full_nb_path)
     fprintf('[NB] A carregar modelo de cache ''%s''...\n', full_nb_path);
@@ -129,7 +138,10 @@ fprintf('\n═══════════════════════
 fprintf('  FASE 4 — BLOOM FILTER\n');
 fprintf('════════════════════════════════════════\n');
 
-full_bloom_path = fullfile(script_dir, BLOOM_FILE);
+% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+[~, bloom_name, bloom_ext] = fileparts(BLOOM_FILE);
+full_bloom_path = fullfile(script_dir, 'bloom_filter', [bloom_name, bloom_ext]);
+
 bloom_filter = bloom_build(titles, lyrics, BLOOM_N, BLOOM_K, full_bloom_path);
 
 % Teste rápido de sanidade
@@ -154,7 +166,10 @@ fprintf('\n═══════════════════════
 fprintf('  FASE 5 — MINHASH\n');
 fprintf('════════════════════════════════════════\n');
 
-full_minhash_path = fullfile(script_dir, MINHASH_FILE);
+% Extrair apenas o nome do ficheiro, ignorando o "data/" que vem do config
+[~, mh_name, mh_ext] = fileparts(MINHASH_FILE);
+full_minhash_path = fullfile(script_dir, 'minhash', [mh_name, mh_ext]);
+
 [sig_matrix, hash_params] = minhash_build(lyrics, MINHASH_K, MINHASH_SHINGLE_LEN, full_minhash_path);
 
 % -------------------------------------------------------------------------
