@@ -99,23 +99,29 @@ function song_finder(nb_model, bloom_filter, sig_matrix, hash_params, ...
             minhash_find_similar(query, sig_matrix, hash_params, ...
                                  titles, authors, q, top_n);
 
+        % Filtrar apenas resultados com alguma similaridade real
+        valid_mask = top_scores > 0;
+        top_idx = top_idx(valid_mask);
+        top_scores = top_scores(valid_mask);
+        top_titles = top_titles(valid_mask);
+        top_auth = top_auth(valid_mask);
+
         if isempty(top_idx)
-            fprintf('  Nenhuma canção similar encontrada.\n');
+            fprintf('  ❌ Nenhuma letra similar encontrada no dataset atual.\n');
+            fprintf('     (Dica: Verifique se a música está no lote de %d músicas carregadas)\n', numel(titles));
         else
-            fprintf('  Top %d resultados:\n', numel(top_idx));
-            fprintf('  %3s  %-35s %-25s %s\n', 'Nº', 'Título', 'Artista', 'Jaccard');
-            fprintf('  %s\n', repmat('-', 1, 75));
+            fprintf('  Top %d resultados encontrados:\n', numel(top_idx));
+            fprintf('  %3s  %-35s %s\n', 'Nº', 'Título', 'Jaccard');
+            fprintf('  %s\n', repmat('-', 1, 50));
             for r = 1:numel(top_idx)
                 t_str = truncate_str(top_titles{r}, 33);
-                a_str = truncate_str(top_auth{r}, 23);
-                lang_r = languages{top_idx(r)};
-                fprintf('  %3d  %-35s %-25s %.4f  [%s]\n', ...
-                    r, t_str, a_str, top_scores(r), lang_r);
+                fprintf('  %3d  %-35s %.4f\n', ...
+                    r, t_str, top_scores(r));
             end
 
             % Destaque extra: melhor resultado
-            fprintf('\n  🎵 Melhor correspondência: "%s" – %s  (sim=%.4f)\n', ...
-                top_titles{1}, top_auth{1}, top_scores(1));
+            fprintf('\n  🎵 Melhor correspondência: "%s" (Similaridade: %.2f%%)\n', ...
+                top_titles{1}, top_scores(1) * 100);
         end
 
         fprintf('\n%s\n\n', repmat('─', 1, 56));
