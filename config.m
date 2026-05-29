@@ -21,4 +21,4 @@ BLOOM_K             = 8;
 % --- MinHash ---
 MINHASH_FILE        = 'data/minhash_sigs.mat'; 
 MINHASH_K           = 150;                    % Valor ótimo (Precisão/Custo Computacional)
-MINHASH_SHINGLE_LEN = 5;                      % Shingles de caracteres (q=5 ou 6) garantem 90%+ precisão
+MINHASH_SHINGLE_LEN = 2;                      % Voltar para Word Shingles (bigramas) para alta precisão
