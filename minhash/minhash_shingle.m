@@ -1,27 +1,23 @@
 function shingles = minhash_shingle(text, q)
-% MINHASH_SHINGLE Gera n-gramas de CARACTERES (Standard para alta tolerância)
-    if nargin < 2, q = 5; end
+% MINHASH_SHINGLE Gera n-gramas de palavras
+    if nargin < 2, q = 2; end
     
-    % Recupera o texto normalizado (mas junta-o numa única string contínua)
     tokens = pre_processamento(text);
-    if isempty(tokens)
-        shingles = {};
+    n_tokens = numel(tokens);
+    
+    if n_tokens < q
+        if n_tokens > 0
+            shingles = {strjoin(tokens, ' ')};
+        else
+            shingles = {};
+        end
         return;
     end
     
-    clean_text = strjoin(tokens, ' ');
-    L = length(clean_text);
-    
-    if L < q
-        shingles = {clean_text};
-        return;
-    end
-    
-    n_shingles = L - q + 1;
+    n_shingles = n_tokens - q + 1;
     raw = cell(1, n_shingles);
     for i = 1:n_shingles
-        raw{i} = clean_text(i : i + q - 1);
+        raw{i} = strjoin(tokens(i : i + q - 1), ' ');
     end
-    
     shingles = unique(raw);
 end

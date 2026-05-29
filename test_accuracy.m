@@ -24,9 +24,11 @@ function test_accuracy(sig_matrix, hash_params, titles, authors, lyrics, q, num_
         % USAR PRE_PROCESSAMENTO para garantir que o verso é igual ao que está no MinHash
         tokens = pre_processamento(target_lyric);
         
-        if numel(tokens) > 10
-            start_w = randi(numel(tokens) - 6);
-            query_text = strjoin(tokens(start_w : start_w + 5), ' ');
+        if numel(tokens) > 15
+            % Extrair entre 5 a 8 palavras para simular um verso realista
+            num_words = randi([5, 8]);
+            start_w = randi(numel(tokens) - num_words);
+            query_text = strjoin(tokens(start_w : start_w + num_words - 1), ' ');
         elseif ~isempty(tokens)
             query_text = strjoin(tokens, ' ');
         else

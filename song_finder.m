@@ -1,7 +1,7 @@
 function song_finder(nb_model, bloom_filter, sig_matrix, hash_params, titles, authors, languages, q, top_n)
 % SONG_FINDER Interface limpa que usa Bloom, NB e MinHash
 
-    if nargin < 9 || isempty(top_n), top_n = 3; end
+    if nargin < 9 || isempty(top_n), top_n = 5; end
 
     fprintf('\n╔══════════════════════════════════════════════════════╗\n');
     fprintf('║              🎵  MUSIC FINDER G6  🎵                 ║\n');
@@ -35,19 +35,25 @@ function song_finder(nb_model, bloom_filter, sig_matrix, hash_params, titles, au
         if isempty(top_idx) || top_scores(1) == 0
             fprintf('\n ❌ Nenhuma música correspondente encontrada.\n');
         else
-            fprintf('\n 🎯 Música Encontrada:\n');
-            fprintf('    Título:  %s\n', top_titles{1});
-            fprintf('    Artista: %s\n', top_auth{1});
-            fprintf('    (Confiança/Jaccard: %.4f)\n', top_scores(1));
+            % Contar quantos resultados reais temos (score > 0)
+            valid_results = sum(top_scores > 0);
             
-            if numel(top_idx) > 1 && top_scores(2) > 0
-                fprintf('\n Outras possibilidades:\n');
-                for r = 2:numel(top_idx)
-                    if top_scores(r) > 0
-                        fprintf('  - %s (de %s)\n', top_titles{r}, top_auth{r});
-                    end
-                end
+            fprintf('\n 📊 Top %d Músicas Mais Parecidas:\n', valid_results);
+            fprintf('   %-3s | %-35s | %-20s | %s\n', 'Nº', 'Título', 'Artista', 'Jaccard');
+            fprintf('   %s\n', repmat('-', 1, 75));
+            
+            for r = 1:valid_results
+                t_str = top_titles{r};
+                if length(t_str) > 33, t_str = [t_str(1:32) '…']; end
+                
+                a_str = top_auth{r};
+                if length(a_str) > 18, a_str = [a_str(1:17) '…']; end
+                
+                fprintf('   %3d | %-35s | %-20s | %.4f\n', r, t_str, a_str, top_scores(r));
             end
+            
+            fprintf('\n 🎯 Melhor Correspondência:\n');
+            fprintf('    🎵 %s — %s\n', top_titles{1}, top_auth{1});
         end
         fprintf('------------------------------------------------------\n');
     end
