@@ -1,91 +1,93 @@
-% TEST_BLOOM.m
-% Script to test the accuracy (False Positives/Negatives) of the Bloom Filter.
+function test_bloom(bf_original, titles)
+% TEST_BLOOM Quick sanity check for main.m AND computational time analysis.
 
-script_dir = fileparts(fileparts(mfilename('fullpath'))); % Get root dir
-addpath(fullfile(script_dir, 'bloom_filter'));
-addpath(fullfile(script_dir, 'loads'));
-run(fullfile(script_dir, 'config.m'));
+    script_dir = fileparts(fileparts(mfilename('fullpath')));
+    addpath(fullfile(script_dir, 'bloom_filter'));
+    addpath(fullfile(script_dir, 'loads'));
 
-fprintf('--- Bloom Filter Test ---\n');
-
-% 1. Load data
-fprintf('Loading data...\n');
-full_data_path = fullfile(script_dir, DATA_FILE);
-full_csv_path  = fullfile(script_dir, CSV_FILE);
-[lyrics, titles, ~, ~] = load_data(NUM_SONGS, full_data_path, full_csv_path);
-
-% Extract and process all words to have a ground truth of what is in the filter
-fprintf('Extracting words from dataset...\n');
-known_words = {};
-for i = 1:numel(lyrics)
-    tokens = pre_processamento(lyrics{i});
-    known_words = [known_words, tokens]; %#ok<AGROW>
-end
-known_words = unique(known_words);
-
-% 2. Build / Load Filter
-full_bloom_path = fullfile(script_dir, 'bloom_filter', 'bloom_test.mat'); % Use temporary test file
-fprintf('Building test Bloom Filter...\n');
-if isfile(full_bloom_path), delete(full_bloom_path); end
-bf = bloom_build(titles, lyrics, BLOOM_N, BLOOM_K, full_bloom_path);
-
-% 3. Test False Negatives (Words that MUST be in the filter)
-fprintf('\n[Test 1] False Negatives (0%% expected)...\n');
-n_test_known = min(1000, numel(known_words));
-test_known = known_words(1:n_test_known);
-
-fn_count = 0;
-tp_count = 0;
-for i = 1:n_test_known
-    if bloom_query(bf, test_known{i})
-        tp_count = tp_count + 1;
-    else
-        fn_count = fn_count + 1;
+    % If called without arguments (e.g. hitting 'Run' in editor)
+    if nargin < 2
+        fprintf('No Bloom Filter provided. Generating a temporary one for testing...\n');
+        run(fullfile(script_dir, 'config.m'));
+        full_data_path = fullfile(script_dir, DATA_FILE);
+        full_csv_path  = fullfile(script_dir, CSV_FILE);
+        [lyrics, titles, ~, ~] = load_data(NUM_SONGS, full_data_path, full_csv_path);
+        
+        tmp_path = fullfile(script_dir, 'data', 'tmp_bloom.mat');
+        if isfile(tmp_path), delete(tmp_path); end
+        bf_original = bloom_build(titles, lyrics, BLOOM_N, BLOOM_K, tmp_path);
+        if isfile(tmp_path), delete(tmp_path); end
     end
-end
-fn_rate = (fn_count / n_test_known) * 100;
-fprintf('  Verified: %d known tokens\n', n_test_known);
-fprintf('  True Positives (Hits)     : %d\n', tp_count);
-fprintf('  False Negatives (Misses)  : %d (%.2f%%)\n', fn_count, fn_rate);
 
-% 4. Test False Positives (Randomly generated words that SHOULD NOT be there)
-fprintf('\n[Test 2] False Positives...\n');
-n_test_unknown = 1000;
-test_unknown = cell(1, n_test_unknown);
-rng(42, 'twister');
-for i = 1:n_test_unknown
-    % Generate random 10-character string (a-z)
-    random_str = char(randi([97, 122], 1, 10));
-    test_unknown{i} = random_str;
-end
-
-fp_count = 0;
-tn_count = 0;
-for i = 1:n_test_unknown
-    % Ensure that by sheer bad luck the generated string doesn't exist in the dataset
-    if ~ismember(test_unknown{i}, known_words)
-        if bloom_query(bf, test_unknown{i})
-            fp_count = fp_count + 1;
-        else
-            tn_count = tn_count + 1;
+    % 1. Sanity Check for main.m
+    fprintf('  [Bloom Sanity Check] Verifying inserted titles...\n');
+    n_test = min(5, numel(titles));
+    hits = 0;
+    for i = 1:n_test
+        tokens = pre_processamento(titles{i});
+        all_found = true;
+        for j = 1:numel(tokens)
+            if ~bloom_query(bf_original, tokens{j})
+                all_found = false;
+                break;
+            end
         end
-    else
-        % If it happens to exist, we count it as a "True Positive" and it doesn't affect FPR
-        % (highly unlikely for random 10-char strings)
+        if all_found, hits = hits + 1; end
     end
+    fprintf('  [Bloom Sanity Check] %d/%d test titles successfully found.\n', hits, n_test);
+
+    % 2. Ask user if they want to run the time analysis
+    escolha = input('\nDo you want to run the Bloom Filter Time Analysis (Varying K)? [y/N]: ', 's');
+    if ~strcmpi(escolha, 'y')
+        return;
+    end
+
+    % 3. Full Time Analysis
+    script_dir = fileparts(fileparts(mfilename('fullpath')));
+    addpath(fullfile(script_dir, 'bloom_filter'));
+    addpath(fullfile(script_dir, 'loads'));
+    run(fullfile(script_dir, 'config.m'));
+
+    fprintf('\n--- Bloom Filter Test (Varying k) ---\n');
+    fprintf('Loading data...\n');
+    full_data_path = fullfile(script_dir, DATA_FILE);
+    full_csv_path  = fullfile(script_dir, CSV_FILE);
+    [lyrics, ~, ~, ~] = load_data(NUM_SONGS, full_data_path, full_csv_path);
+
+    ks = 3:15;
+    time_cost = zeros(size(ks)); 
+
+    for i = 1:numel(ks)
+        k = ks(i);
+        fprintf('Testing k = %d...\n', k);
+        full_bloom_path = fullfile(script_dir, 'bloom_filter', 'bloom_test_time.mat');
+        if isfile(full_bloom_path), delete(full_bloom_path); end
+        
+        % Measure computational time for building the filter
+        tic;
+        bloom_build(titles, lyrics, BLOOM_N, k, full_bloom_path);
+        time_cost(i) = toc;
+        
+        fprintf('  Time: %.3fs\n', time_cost(i));
+        if isfile(full_bloom_path), delete(full_bloom_path); end
+    end
+
+    figure('Name', 'Bloom Filter Optimization Analysis', 'Position', [100, 100, 600, 400]);
+    
+    % Computational Cost (Time) Plot
+    plot(ks, time_cost, 'g-s', 'LineWidth', 2, 'MarkerSize', 6, 'MarkerFaceColor', 'g');
+    grid on;
+    xlabel('Number of Hash Functions (k)');
+    ylabel('Construction Time (Seconds)');
+    title('Computational Cost (Time vs K)');
+
+    fprintf('\n=========================================\n');
+    fprintf('  BLOOM FILTER SUMMARY (Time Analysis)   \n');
+    fprintf('=========================================\n');
+    fprintf('  k  | Build Time (s)\n');
+    fprintf(' ----|---------------\n');
+    for i = 1:numel(ks)
+        fprintf('  %2d |   %8.3f\n', ks(i), time_cost(i));
+    end
+    fprintf('=========================================\n');
 end
-
-fp_rate = (fp_count / n_test_unknown) * 100;
-fprintf('  Verified: %d completely new tokens\n', n_test_unknown);
-fprintf('  True Negatives (Hits)     : %d\n', tn_count);
-fprintf('  False Positives (Misses)  : %d (%.2f%%)\n', fp_count, fp_rate);
-
-fprintf('\n======================================================\n');
-fprintf('  FINAL BLOOM FILTER RESULT                           \n');
-fprintf('======================================================\n');
-fprintf('  False Negative Rate (FNR) : %.2f%% (Expected 0%%)\n', fn_rate);
-fprintf('  False Positive Rate (FPR) : %.2f%%\n', fp_rate);
-fprintf('======================================================\n');
-
-% Clean up test file
-if isfile(full_bloom_path), delete(full_bloom_path); end

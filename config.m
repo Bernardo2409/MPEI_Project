@@ -13,9 +13,9 @@ NB_MIN_WORD_COUNT   = 3;
 % Bloom Filter
 BLOOM_FILE          = 'data/bloom.mat';
 BLOOM_N             = 1000000;      
-BLOOM_K             = 8;              
+BLOOM_K             = 6;              
 
 % MinHash
 MINHASH_FILE        = 'data/minhash_sigs.mat';
-MINHASH_K           = 300;                
+MINHASH_K           = 150;                
 MINHASH_SHINGLE_LEN = 3;
