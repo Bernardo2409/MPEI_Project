@@ -21,7 +21,7 @@ function test_minhash(sig_matrix, hash_params, titles, authors, lyrics, q, num_t
         [sig_matrix, hash_params] = minhash_build(lyrics, MINHASH_K, q, full_minhash_path);
     end
 
-    if nargin < 7, num_tests = 10; end
+    if nargin < 7, num_tests = 1000; end
     if nargin < 8, top_n = 10; end
     if nargin < 9, q_original = q; end
     
