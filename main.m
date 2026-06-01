@@ -79,7 +79,7 @@ if isfile(full_nb_path)
 else
     % Split into train / test
     N_total = numel(processed_lyrics);
-    rng(42, 'twister');
+    rng(50, 'twister');
     perm      = randperm(N_total);
     n_train   = round(NB_TRAIN_RATIO * N_total);
     idx_train = perm(1:n_train);

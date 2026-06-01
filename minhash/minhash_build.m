@@ -16,7 +16,7 @@ function [sig_matrix, hash_params] = minhash_build(lyrics, k, q, minhash_file)
 
 
     p = 2147483647; 
-    rng(2025, 'twister'); 
+    rng(2000, 'twister'); 
     hash_params.a = uint64(randi([1, p-1], k, 1));
     hash_params.b = uint64(randi([0, p-1], k, 1));
     hash_params.p = uint64(p);

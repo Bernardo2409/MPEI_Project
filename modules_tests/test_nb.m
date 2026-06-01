@@ -26,7 +26,7 @@ ratios = 0.1:0.2:0.9;
 results = struct('ratio', {}, 'accuracy', {}, 'precision', {}, 'recall', {}, 'f1', {});
 
 N_total = numel(processed_lyrics);
-rng(42, 'twister'); % Ensure reproducibility
+rng(50, 'twister'); % Ensure reproducibility
 
 for r = 1:numel(ratios)
     ratio = ratios(r);

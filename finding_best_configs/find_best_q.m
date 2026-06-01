@@ -30,7 +30,7 @@ function find_best_q(lyrics, titles, authors, k)
     try
         rng_seed = rnd;
     catch
-        rng_seed = 42;
+        rng_seed = 50;
     end
     rng(rng_seed, 'twister'); % Fix seed so tests are fair
     

@@ -10,7 +10,7 @@ function bf = bloom_create(n, k)
     bf.k     = k;
     bf.count = 0;
 
-    rng(42, 'twister');
+    rng(50, 'twister');
     bf.salt1 = randi(2^31 - 1);
     bf.salt2 = randi(2^31 - 1);
 end
