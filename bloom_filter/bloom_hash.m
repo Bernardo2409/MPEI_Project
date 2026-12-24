@@ -1,4 +1,4 @@
-function indices = bloom_hash(bf, key)
+ function indices = bloom_hash(bf, key)
 
     h1 = str_hash_math(key, bf.salt1, bf.n);
     h2 = str_hash_math(key, bf.salt2, bf.n);

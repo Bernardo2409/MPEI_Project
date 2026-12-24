@@ -52,10 +52,11 @@ function test_bloom(bf_original, titles)
     fprintf('Loading data...\n');
     full_data_path = fullfile(script_dir, DATA_FILE);
     full_csv_path  = fullfile(script_dir, CSV_FILE);
-    [lyrics, ~, ~, ~] = load_data(NUM_SONGS, full_data_path, full_csv_path);
+    [lyrics, titles, ~, ~] = load_data(NUM_SONGS, full_data_path, full_csv_path);
 
     ks = 3:15;
     time_cost = zeros(size(ks)); 
+    fpr_theory = zeros(size(ks));
 
     for i = 1:numel(ks)
         k = ks(i);
@@ -65,29 +66,42 @@ function test_bloom(bf_original, titles)
         
         % Measure computational time for building the filter
         tic;
-        bloom_build(titles, lyrics, BLOOM_N, k, full_bloom_path);
+        bf = bloom_build(titles, lyrics, BLOOM_N, k, full_bloom_path);
         time_cost(i) = toc;
         
-        fprintf('  Time: %.3fs\n', time_cost(i));
+        % Get theoretical FPR (percentage)
+        % The formula is: (1 - exp(-k * n_elements / n_bits))^k * 100
+        fpr_theory(i) = (1 - exp(-k * bf.count / bf.n))^k * 100;
+        
+        fprintf('  Time: %.3fs | Theoretical FPR: %.4f%%\n', time_cost(i), fpr_theory(i));
         if isfile(full_bloom_path), delete(full_bloom_path); end
     end
 
-    figure('Name', 'Bloom Filter Optimization Analysis', 'Position', [100, 100, 600, 400]);
+    figure('Name', 'Bloom Filter Optimization Analysis', 'Position', [100, 100, 700, 700]);
     
-    % Computational Cost (Time) Plot
+    % Plot 1: Construction Time
+    subplot(2, 1, 1);
     plot(ks, time_cost, 'g-s', 'LineWidth', 2, 'MarkerSize', 6, 'MarkerFaceColor', 'g');
     grid on;
     xlabel('Number of Hash Functions (k)');
     ylabel('Construction Time (Seconds)');
     title('Computational Cost (Time vs K)');
 
-    fprintf('\n=========================================\n');
-    fprintf('  BLOOM FILTER SUMMARY (Time Analysis)   \n');
-    fprintf('=========================================\n');
+    % Plot 2: Theoretical False Positive Rate
+    subplot(2, 1, 2);
+    plot(ks, fpr_theory, 'r-o', 'LineWidth', 2, 'MarkerSize', 6, 'MarkerFaceColor', 'r');
+    grid on;
+    xlabel('Number of Hash Functions (k)');
+    ylabel('False Positive Rate (%)');
+    title('Theoretical False Positive Rate vs K');
+
+    fprintf('\n===================================================\n');
+    fprintf('  BLOOM FILTER SUMMARY (Time & FPR Analysis)      \n');
+    fprintf('===================================================\n');
     fprintf('  k  | Build Time (s)\n');
-    fprintf(' ----|---------------\n');
+    fprintf(' ----|----------------|----------------------------\n');
     for i = 1:numel(ks)
-        fprintf('  %2d |   %8.3f\n', ks(i), time_cost(i));
+        fprintf('  %2d |   %8.3f', ks(i), time_cost(i));
     end
-    fprintf('=========================================\n');
+    fprintf('===================================================\n');
 end
